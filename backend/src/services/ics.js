@@ -1,6 +1,7 @@
 import prisma from "../db.js";
 import { CLUB_TIME_ZONE, zonedTimeToUtc } from "../utils/timezone.js";
 import { autoImagesEnabled, fillMissingImages } from "./portugalRunning.js";
+import { checkPendingLinks } from "./linkCheck.js";
 import { notifyNewEvents } from "./push.js";
 
 // ICS (iCalendar) parsing and import, shared by the file upload, the manual
@@ -280,12 +281,17 @@ export async function syncFeedAndLog(feedUrl, source) {
     console.error("[Sync] Could not write SyncLog:", err.message);
   }
   if (error) throw error;
-  // Images for new races are looked up in the background, after the sync.
-  if (autoImagesEnabled()) {
-    fillMissingImages()
+  // Images for new races are looked up in the background, after the sync, and
+  // then the registration links are checked (the image lookup may fill `url`).
+  const images = autoImagesEnabled()
+    ? fillMissingImages()
       .then(({ checked, found }) => { if (checked) console.log(`[Portugal Running] checked ${checked}, found ${found}`); })
-      .catch((err) => console.error("[Portugal Running]", err.message));
-  }
+      .catch((err) => console.error("[Portugal Running]", err.message))
+    : Promise.resolve();
+  images
+    .then(() => checkPendingLinks())
+    .then(({ checked, valid }) => { if (checked) console.log(`[Link check] checked ${checked}, valid ${valid}`); })
+    .catch((err) => console.error("[Link check]", err.message));
   return result;
 }
 

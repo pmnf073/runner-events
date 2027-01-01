@@ -4,6 +4,13 @@ import { requireAdmin, requireStaff, requireUser } from "../middleware/auth.js";
 import { listEvents } from "../services/events.js";
 import extractImageFromUrl from "../services/imageExtractor.js";
 import { findPortugalRunningImage } from "../services/portugalRunning.js";
+import {
+  checkAndStoreEventLink,
+  checkEventLinkLater,
+  confirmEventLink,
+  needsLinkCheck,
+  registrationCandidates,
+} from "../services/linkCheck.js";
 import { goingToEvents, notifyCancelled } from "../services/reminders.js";
 import { notifyNewEvents } from "../services/push.js";
 import { ALLOWED, isAllowed, serverError } from "../utils/http.js";
@@ -20,6 +27,17 @@ import {
 } from "../utils/recurrence.js";
 
 const router = Router();
+
+// After a create or edit: check the registration link again in the background
+// when the links, the name or the date changed (or there is no result yet).
+function recheckLinkIfChanged(event, before = null) {
+  if (!event?.id) return;
+  const changed = !before ||
+    registrationCandidates(before).join(" ") !== registrationCandidates(event).join(" ") ||
+    before.title !== event.title ||
+    new Date(before.date).getTime() !== new Date(event.date).getTime();
+  if (changed || needsLinkCheck(event)) checkEventLinkLater(event.id);
+}
 
 function eventValidationError(body, creating) {
   if (creating && !body.title?.trim()) return "O título é obrigatório.";
@@ -285,6 +303,7 @@ router.post("/", requireStaff, async (req, res) => {
       },
     });
     notifyNewEvents([event]);
+    recheckLinkIfChanged(event);
     res.status(201).json(event);
   } catch (err) {
     serverError(res, err);
@@ -316,6 +335,7 @@ router.put("/:id", requireStaff, async (req, res) => {
       const event = override
         ? await prisma.event.update({ where: { id: override.id }, data })
         : await prisma.event.create({ data });
+      recheckLinkIfChanged(event, override);
       return res.json(materializeInstance(recurring.parent, recurring.occurrenceDate, event));
     }
 
@@ -340,6 +360,7 @@ router.put("/:id", requireStaff, async (req, res) => {
         },
       });
       await moveOccurrencesWithRsvps(recurring.parent.id, fromDay, event);
+      recheckLinkIfChanged(event);
       return res.json(event);
     }
 
@@ -360,7 +381,29 @@ router.put("/:id", requireStaff, async (req, res) => {
       where: { id: targetId },
       data: await buildEventData(bodyForUpdate, existing, true),
     });
+    recheckLinkIfChanged(event, existing);
     res.json(event);
+  } catch (err) {
+    serverError(res, err);
+  }
+});
+
+// POST /api/events/:id/link-check — the staff check the registration link now,
+// or confirm it ({ confirm: true }) when the automatic check cannot validate it.
+router.post("/:id/link-check", requireStaff, async (req, res) => {
+  try {
+    const recurring = await findParentAndOccurrence(req.params.id);
+    const target = recurring?.persistedInstance ||
+      (recurring ? recurring.parent : await prisma.event.findUnique({ where: { id: req.params.id } }));
+    if (!target) return res.status(404).json({ error: "Evento não encontrado." });
+
+    if (req.body?.confirm) {
+      const candidates = registrationCandidates(target);
+      const url = candidates.includes(req.body.url) ? req.body.url : candidates[0];
+      if (!url) return res.status(400).json({ error: "O evento não tem nenhum link." });
+      return res.json(await confirmEventLink(target.id, url));
+    }
+    res.json(await checkAndStoreEventLink(target.id));
   } catch (err) {
     serverError(res, err);
   }

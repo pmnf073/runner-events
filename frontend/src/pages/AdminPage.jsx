@@ -390,7 +390,7 @@ function AdminEventForm({ event, onSubmit, onCancel, initialDate, isMobile = fal
         <div style={{ display: "flex", flexDirection: "column", gap: 14, minWidth: 0 }}>
           <p style={sectionTitle}>Ligação e imagem</p>
           <div>
-            <label style={formLabel}>URL do evento</label>
+            <label style={formLabel}>URL do evento (inscrições)</label>
             <div style={{ display: "flex", gap: 8 }}>
               <input type="url" value={form.url || ""} onChange={(e) => handleChange("url", e.target.value)}
                 placeholder="https://..." style={{ ...formInput, flex: 1, minWidth: 0 }} />
@@ -399,6 +399,9 @@ function AdminEventForm({ event, onSubmit, onCancel, initialDate, isMobile = fal
                 {extracting ? "⏳..." : "📷 Extrair"}
               </button>
             </div>
+            <p style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 4 }}>
+              Depois de guardar, o link é validado e o botão Inscrições só aparece se for válido.
+            </p>
           </div>
           <div>
             <label style={formLabel}>Imagem</label>
