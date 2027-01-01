@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useParams, Link, useLocation, useNavigate } from "react-router-dom";
 import api from "../services/api";
 import { googleCalendarUrl, downloadEventIcs } from "../utils/calendarLinks";
-import { isAllDayEvent, allDayRange, displayDateForInput } from "../utils/format";
+import { isAllDayEvent, allDayRange, displayDateForInput, localDateKey } from "../utils/format";
 import AttendancePanel from "../components/AttendancePanel";
 import StaffRsvpEditor from "../components/StaffRsvpEditor";
 
@@ -218,6 +218,11 @@ export default function EventPage() {
   const candidates = linkCandidates(event);
   const linkChecked = candidates.includes(event.linkCheckUrl);
   const registrationUrl = linkChecked && ["valid", "confirmed"].includes(event.linkStatus) ? event.linkCheckUrl : null;
+  // Registrations close when the event is over: after its last day for all-day
+  // events, after its end (or start) for the others.
+  const eventOver = isAllDayEvent(event)
+    ? localDateKey(new Date()) > allDayRange(event).last
+    : new Date(event.endDate || event.date).getTime() < Date.now();
   const registrationButton = {
     ...calendarButton, minHeight: 48, padding: "12px 24px", fontSize: 16, fontWeight: 700,
     background: "var(--c-accent)", color: "#fff", border: "1px solid var(--c-accent)",
@@ -312,10 +317,19 @@ export default function EventPage() {
 
         {registrationUrl && (
           <div style={{ marginTop: 20 }}>
-            <a href={registrationUrl} target="_blank" rel="noopener noreferrer" style={registrationButton}>
-              📝 Inscrições
-            </a>
-            {event.linkStatus === "valid" && event.linkReason && (
+            {eventOver ? (
+              <>
+                <button type="button" disabled aria-disabled="true" style={{ ...registrationButton, opacity: 0.45, cursor: "not-allowed" }}>
+                  📝 Inscrições
+                </button>
+                <div style={{ marginTop: 6, fontSize: 13, color: V("--text-secondary") }}>O evento já terminou.</div>
+              </>
+            ) : (
+              <a href={registrationUrl} target="_blank" rel="noopener noreferrer" style={registrationButton}>
+                📝 Inscrições
+              </a>
+            )}
+            {!eventOver && event.linkStatus === "valid" && event.linkReason && (
               <div style={{ marginTop: 6, fontSize: 13, color: V("--text-secondary") }}>{event.linkReason}</div>
             )}
           </div>
