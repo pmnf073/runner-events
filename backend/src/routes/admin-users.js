@@ -1,6 +1,6 @@
 import { Router } from "express";
 import prisma from "../db.js";
-import { requireManager } from "../middleware/auth.js";
+import { requireAdmin, requireManager } from "../middleware/auth.js";
 import { ROLES, hasRole, normalizeRoles } from "../utils/roles.js";
 import { audit } from "../services/audit.js";
 import { ALLOWED, isAllowed, isValidNif, serverError } from "../utils/http.js";
@@ -17,15 +17,18 @@ async function wouldRemoveLastAdmin(userId, nextRoles, nextStatus) {
   return activeAdmins <= 1;
 }
 
-// Managers handle the users, but only an admin may touch an admin account or hand out
-// the admin role (otherwise a manager could make themselves admin).
+// Managers approve, edit and deactivate users, but only an admin may change anyone's
+// roles, touch an admin account or delete an account.
 async function adminOnlyTarget(req, userId, nextRoles) {
-  if (hasRole(req.user, "admin")) return false;
-  if (nextRoles?.includes("admin")) return true;
+  if (hasRole(req.user, "admin")) return null;
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { roles: true } });
-  return Boolean(user?.roles.includes("admin"));
+  if (user?.roles.includes("admin")) return "Só um administrador pode alterar contas de administrador.";
+  // The edit form sends the roles back unchanged; only a real change is refused.
+  if (nextRoles && user && nextRoles.join() !== normalizeRoles(user.roles).join()) {
+    return "Só um administrador pode alterar perfis.";
+  }
+  return null;
 }
-const ADMIN_ONLY = "Só um administrador pode alterar contas ou perfis de administrador.";
 
 // ─── Stats (MUST be before /users/:id or Express matches "stats" as :id) ───
 router.get("/users/stats", async (req, res) => {
@@ -96,7 +99,8 @@ router.put("/users/:id/registration", async (req, res) => {
     if (!["approve", "reject"].includes(action)) {
       return res.status(400).json({ error: "Ação inválida (approve ou reject)." });
     }
-    if (await adminOnlyTarget(req, req.params.id)) return res.status(403).json({ error: ADMIN_ONLY });
+    const denied = await adminOnlyTarget(req, req.params.id);
+    if (denied) return res.status(403).json({ error: denied });
 
     const registration = await prisma.registration.findFirst({
       where: { userId: req.params.id, status: "pending" },
@@ -164,7 +168,8 @@ router.put("/users/:id", async (req, res) => {
     if (roles === null) {
       return res.status(400).json({ error: `Perfis inválidos (${ROLES.join(", ")}).` });
     }
-    if (await adminOnlyTarget(req, req.params.id, roles)) return res.status(403).json({ error: ADMIN_ONLY });
+    const denied = await adminOnlyTarget(req, req.params.id, roles);
+    if (denied) return res.status(403).json({ error: denied });
     if (status !== undefined && !isAllowed("userStatus", status)) {
       return res.status(400).json({ error: `Estado inválido (${ALLOWED.userStatus.join(", ")}).` });
     }
@@ -192,12 +197,11 @@ router.put("/users/:id", async (req, res) => {
 });
 
 // ─── Delete user ───
-router.delete("/users/:id", async (req, res) => {
+router.delete("/users/:id", requireAdmin, async (req, res) => {
   try {
     if (req.params.id === req.user.id) {
       return res.status(400).json({ error: "Não podes eliminar a tua própria conta." });
     }
-    if (await adminOnlyTarget(req, req.params.id)) return res.status(403).json({ error: ADMIN_ONLY });
     if (await wouldRemoveLastAdmin(req.params.id, null, "inactive")) {
       return res.status(400).json({ error: "Tem de existir pelo menos um administrador ativo." });
     }

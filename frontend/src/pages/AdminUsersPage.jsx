@@ -240,7 +240,7 @@ export default function AdminUsersPage({ user: currentUser }) {
                     <button onClick={() => { setRejectId(user.id); }} disabled={actionLoading === user.id} title="Desativar" aria-label="Desativar" style={{ ...actionBtn, background: "#6b7280", color: "#fff" }}>⏸</button>
                   ) : null}
                   <button onClick={() => { if (editId === user.id) setEditId(null); else openEdit(user); }} title="Editar" aria-label="Editar" style={{ ...actionBtn, background: V("--border-subtle"), color: V("--text-primary") }}>✏️</button>
-                  {user.status === "pending" ? (
+                  {user.status === "pending" && isAdmin(currentUser) ? (
                     <button onClick={() => { if (confirm(`Eliminar ${user.name}? Esta ação não pode ser desfeita.`)) doDelete(user.id); }} disabled={actionLoading === user.id} title="Eliminar" aria-label="Eliminar" style={{ ...actionBtn, background: "#ef4444", color: "#fff" }}>🗑️</button>
                   ) : null}
                 </div>
@@ -265,12 +265,12 @@ export default function AdminUsersPage({ user: currentUser }) {
                     <div><label style={labelStyle}>Nome</label><input value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} style={inputStyle} /></div>
                     <div><label style={labelStyle}>Email</label><input value={editForm.email} onChange={(e) => setEditForm({ ...editForm, email: e.target.value })} style={inputStyle} /></div>
                     <div>
-                      <label style={labelStyle}>Perfis (acumuláveis; sem nenhum = membro)</label>
+                      <label style={labelStyle}>Perfis (acumuláveis; sem nenhum = membro{isAdmin(currentUser) ? "" : "; só o admin altera"})</label>
                       <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 14px", minHeight: isMobile ? 44 : 36, alignItems: "center" }}>
                         {ROLES.map((r) => {
                           const checked = editForm.roles.includes(r);
-                          // Only an admin can hand out or take away the admin role (the backend checks it too).
-                          const locked = r === "admin" && !isAdmin(currentUser);
+                          // Only an admin changes roles (the backend checks it too).
+                          const locked = !isAdmin(currentUser);
                           return (
                             <label key={r} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: isMobile ? 15 : 13, color: V(locked ? "--text-muted" : "--text-primary"), cursor: locked ? "not-allowed" : "pointer", minHeight: 32 }}>
                               <input type="checkbox" checked={checked} disabled={locked}
