@@ -581,7 +581,7 @@ export default function AdminPage({ user }) {
   };
 
   if (!canManageEvents(user)) {
-    return <div className="text-center py-20 text-gray-400">Acesso restrito a administradores e gestores de eventos.</div>;
+    return <div className="text-center py-20 text-gray-400">Acesso restrito à direção e aos gestores de eventos.</div>;
   }
 
   if (showForm) {

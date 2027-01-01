@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { isStaff } from "../utils/roles";
 import api from "../services/api";
 
 const V = (name) => `var(${name})`;
@@ -46,7 +47,7 @@ export default function ImportPage({ user }) {
   };
 
   useEffect(() => {
-    if (user?.role === "admin") loadSyncStatus();
+    if (isStaff(user)) loadSyncStatus();
   }, [user?.role]);
 
   const handleFindImages = async () => {
@@ -94,8 +95,8 @@ export default function ImportPage({ user }) {
     }
   };
 
-  if (!user || user.role !== "admin") {
-    return <div style={{ textAlign: "center", padding: 80, color: V("--text-secondary") }}>Acesso restrito a administradores.</div>;
+  if (!isStaff(user)) {
+    return <div style={{ textAlign: "center", padding: 80, color: V("--text-secondary") }}>Acesso restrito à direção.</div>;
   }
 
   const addFiles = (fileList) => {

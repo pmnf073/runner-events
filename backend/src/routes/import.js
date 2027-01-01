@@ -1,6 +1,6 @@
 import express from "express";
 import multer from "multer";
-import { requireAdmin } from "../middleware/auth.js";
+import { requireStaff } from "../middleware/auth.js";
 import { getSyncStatus, importEvents, isAllowedFeedUrl, parseICS, syncFeedAndLog } from "../services/ics.js";
 import { fillMissingImages } from "../services/portugalRunning.js";
 import { serverError } from "../utils/http.js";
@@ -8,7 +8,7 @@ import { serverError } from "../utils/http.js";
 const router = express.Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 20 } });
 
-router.use(requireAdmin);
+router.use(requireStaff);
 
 // Upload .ics files (single or multiple)
 router.post("/import-ics", upload.array("icsFiles", 20), async (req, res) => {

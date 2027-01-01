@@ -14,8 +14,7 @@ export const isAdmin = (user) => user?.role === "admin";
 // Direção: users, members, fees, payments and the dashboard.
 export const isStaff = (user) => Boolean(user && ["admin", "organizer"].includes(user.role));
 
-// Calendar work: RSVPs of others, attendance, the monthly goal and editing events.
+// Calendar work: the events page (/admin: create, edit, delete), RSVPs of others,
+// attendance and the monthly goal.
 export const isEventStaff = (user) => Boolean(user && ["admin", "organizer", "event_manager"].includes(user.role));
-
-// The events page (/admin): create, edit and delete events.
-export const canManageEvents = (user) => Boolean(user && ["admin", "event_manager"].includes(user.role));
+export const canManageEvents = isEventStaff;

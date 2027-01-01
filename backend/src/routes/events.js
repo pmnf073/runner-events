@@ -1,6 +1,6 @@
 import { Router } from "express";
 import prisma from "../db.js";
-import { requireEventAdmin, requireEventStaff, requireUser } from "../middleware/auth.js";
+import { requireEventStaff, requireUser } from "../middleware/auth.js";
 import { listEvents } from "../services/events.js";
 import extractImageFromUrl from "../services/imageExtractor.js";
 import { findPortugalRunningImage } from "../services/portugalRunning.js";
@@ -201,7 +201,7 @@ function previousOccurrenceEnd(occurrenceDate) {
   return end;
 }
 
-router.post("/extract-image", requireEventAdmin, async (req, res) => {
+router.post("/extract-image", requireEventStaff, async (req, res) => {
   try {
     const { url } = req.body;
     if (!url) return res.status(400).json({ error: "O URL é obrigatório." });
@@ -213,7 +213,7 @@ router.post("/extract-image", requireEventAdmin, async (req, res) => {
   }
 });
 
-router.post("/portugal-running-image", requireEventAdmin, async (req, res) => {
+router.post("/portugal-running-image", requireEventStaff, async (req, res) => {
   try {
     const { title, date } = req.body;
     if (!title) return res.status(400).json({ error: "O título é obrigatório." });
@@ -409,7 +409,7 @@ router.post("/:id/link-check", requireEventStaff, async (req, res) => {
   }
 });
 
-router.delete("/:id", requireEventAdmin, async (req, res) => {
+router.delete("/:id", requireEventStaff, async (req, res) => {
   try {
     const scope = req.query.scope || "all";
     const recurring = await findParentAndOccurrence(req.params.id);

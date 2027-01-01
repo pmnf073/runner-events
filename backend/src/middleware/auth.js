@@ -46,7 +46,5 @@ export const requireStaff = requireRole("admin", "organizer");
 // RSVPs and attendance, with no access to users, members, fees or payments.
 export const EVENT_STAFF_ROLES = ["admin", "organizer", "event_manager"];
 export const isEventStaff = (user) => Boolean(user && EVENT_STAFF_ROLES.includes(user.role));
-// RSVPs, attendance and editing events (the same set that had requireStaff before, plus the event manager).
+// Events (create, edit, delete, image helpers), others' RSVPs, attendance and the monthly goal.
 export const requireEventStaff = requireRole(...EVENT_STAFF_ROLES);
-// Deleting events and the event form helpers (admin only before, plus the event manager).
-export const requireEventAdmin = requireRole("admin", "event_manager");
