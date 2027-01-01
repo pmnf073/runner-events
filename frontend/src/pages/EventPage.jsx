@@ -16,6 +16,25 @@ const TYPE_LABELS = {
 };
 
 const V = (name) => `var(${name})`;
+
+const isWebUrl = (text) => /^https?:\/\/\S+$/i.test((text || "").trim());
+
+function hostOf(url) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+}
+
+// Turns the web addresses inside a line of the description into links.
+function linkify(text) {
+  return text.split(/(https?:\/\/[^\s<>"]+)/gi).map((part, i) => (
+    i % 2 === 1
+      ? <a key={i} href={part.replace(/[.,;:!?)]+$/, "")} target="_blank" rel="noopener noreferrer" style={{ color: "var(--c-accent)", wordBreak: "break-all" }}>{part}</a>
+      : part
+  ));
+}
 const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 
 const RSVP_OPTIONS = [
@@ -162,6 +181,12 @@ export default function EventPage() {
     fontSize: 14, fontWeight: 500, textDecoration: "none", cursor: "pointer",
     background: V("--bg-input"), color: V("--text-primary"), border: `1px solid ${V("--border-subtle")}`,
   };
+  // Events imported from TeamUp often carry the race's page (registrations)
+  // in the location field, so a location that is only a web address is shown
+  // as the registration link instead of as a place.
+  const locationIsUrl = isWebUrl(event.location);
+  const registrationUrl = event.url || (locationIsUrl ? event.location.trim() : null);
+  const extraLocationUrl = locationIsUrl && event.url && event.location.trim() !== event.url ? event.location.trim() : null;
   const date = new Date(event.date);
   const allDay = isAllDayEvent(event);
   const endDate = event.endDate ? new Date(event.endDate) : null;
@@ -221,7 +246,7 @@ export default function EventPage() {
               </div>
             </div>
           </div>
-          {event.location && (
+          {event.location && !locationIsUrl && (
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
               <span style={{ fontSize: 20 }}>📍</span>
               <div>
@@ -248,12 +273,19 @@ export default function EventPage() {
               </div>
             </div>
           )}
-          {event.url && (
+          {registrationUrl && (
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
               <span style={{ fontSize: 20 }}>🔗</span>
-              <div>
-                <div style={{ fontSize: 14, color: V("--text-secondary") }}>URL</div>
-                <a href={event.url} target="_blank" rel="noopener noreferrer" style={{ fontWeight: 500, color: "var(--c-accent)", wordBreak: "break-all" }}>{event.url}</a>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: 14, color: V("--text-secondary") }}>Inscrições e informações</div>
+                <a href={registrationUrl} target="_blank" rel="noopener noreferrer" style={{ fontWeight: 600, color: "var(--c-accent)", wordBreak: "break-all" }}>
+                  Abrir página do evento ({hostOf(registrationUrl)}) ↗
+                </a>
+                {extraLocationUrl && (
+                  <div style={{ marginTop: 4 }}>
+                    <a href={extraLocationUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize: 14, color: "var(--c-accent)", wordBreak: "break-all" }}>{extraLocationUrl}</a>
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -283,13 +315,13 @@ export default function EventPage() {
                 if (trimmed.startsWith("- ") && !trimmed.includes("\n")) {
                   return (
                     <div key={i} style={{ marginBottom: 4, marginTop: 8, fontWeight: 600 }}>
-                      {line}
+                      {linkify(line)}
                     </div>
                   );
                 }
                 return (
                   <div key={i} style={{ marginBottom: 2, paddingLeft: 16 }}>
-                    {line}
+                    {linkify(line)}
                   </div>
                 );
               })}
