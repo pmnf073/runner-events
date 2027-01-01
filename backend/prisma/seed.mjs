@@ -18,7 +18,7 @@ const seed = async () => {
   } else {
     const hashed = await bcrypt.hash(password, 10);
     const user = await prisma.user.create({
-      data: { email, name: 'Admin AUR', password: hashed, role: 'admin', provider: 'local', status: 'active' },
+      data: { email, name: 'Admin AUR', password: hashed, roles: ['admin'], provider: 'local', status: 'active' },
     });
     console.log('Admin created: ' + user.email);
   }

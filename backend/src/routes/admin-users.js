@@ -1,20 +1,31 @@
 import { Router } from "express";
 import prisma from "../db.js";
-import { requireAdmin } from "../middleware/auth.js";
+import { requireManager } from "../middleware/auth.js";
+import { ROLES, hasRole, normalizeRoles } from "../utils/roles.js";
 import { audit } from "../services/audit.js";
 import { ALLOWED, isAllowed, isValidNif, serverError } from "../utils/http.js";
 
 const router = Router();
-router.use(requireAdmin);
+router.use(requireManager);
 
 // Refuses changes that would leave the club without an active admin.
-async function wouldRemoveLastAdmin(userId, nextRole, nextStatus) {
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { role: true, status: true } });
-  if (!user || user.role !== "admin" || user.status !== "active") return false;
-  if ((nextRole ?? "admin") === "admin" && (nextStatus ?? "active") === "active") return false;
-  const activeAdmins = await prisma.user.count({ where: { role: "admin", status: "active" } });
+async function wouldRemoveLastAdmin(userId, nextRoles, nextStatus) {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { roles: true, status: true } });
+  if (!user || !user.roles.includes("admin") || user.status !== "active") return false;
+  if ((nextRoles ?? user.roles).includes("admin") && (nextStatus ?? "active") === "active") return false;
+  const activeAdmins = await prisma.user.count({ where: { roles: { has: "admin" }, status: "active" } });
   return activeAdmins <= 1;
 }
+
+// Managers handle the users, but only an admin may touch an admin account or hand out
+// the admin role (otherwise a manager could make themselves admin).
+async function adminOnlyTarget(req, userId, nextRoles) {
+  if (hasRole(req.user, "admin")) return false;
+  if (nextRoles?.includes("admin")) return true;
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { roles: true } });
+  return Boolean(user?.roles.includes("admin"));
+}
+const ADMIN_ONLY = "Só um administrador pode alterar contas ou perfis de administrador.";
 
 // ─── Stats (MUST be before /users/:id or Express matches "stats" as :id) ───
 router.get("/users/stats", async (req, res) => {
@@ -39,7 +50,8 @@ router.get("/users", async (req, res) => {
     const { status, role, search } = req.query;
     const where = {};
     if (status) where.status = status;
-    if (role) where.role = role;
+    if (role === "member") where.roles = { isEmpty: true };
+    else if (role) where.roles = { has: role };
     if (search) {
       where.OR = [
         { name: { contains: search, mode: "insensitive" } },
@@ -61,7 +73,7 @@ router.get("/users", async (req, res) => {
         nif: true,
         avatar: true,
         provider: true,
-        role: true,
+        roles: true,
         status: true,
         clubs: true,
         notes: true,
@@ -84,6 +96,7 @@ router.put("/users/:id/registration", async (req, res) => {
     if (!["approve", "reject"].includes(action)) {
       return res.status(400).json({ error: "Ação inválida (approve ou reject)." });
     }
+    if (await adminOnlyTarget(req, req.params.id)) return res.status(403).json({ error: ADMIN_ONLY });
 
     const registration = await prisma.registration.findFirst({
       where: { userId: req.params.id, status: "pending" },
@@ -129,7 +142,7 @@ router.get("/users/:id", async (req, res) => {
       where: { id: req.params.id },
       select: {
         id: true, email: true, name: true, phone: true, altContact: true,
-        address: true, dob: true, nif: true, avatar: true, provider: true, role: true,
+        address: true, dob: true, nif: true, avatar: true, provider: true, roles: true,
         status: true, clubs: true, notes: true, invitedBy: true,
         createdAt: true, updatedAt: true,
         rsvps: { include: { event: { select: { id: true, title: true, date: true, type: true } } } },
@@ -146,15 +159,17 @@ router.get("/users/:id", async (req, res) => {
 // ─── Update user ───
 router.put("/users/:id", async (req, res) => {
   try {
-    const { name, email, phone, altContact, address, dob, role, status, notes, nif } = req.body;
-    if (role !== undefined && !isAllowed("userRole", role)) {
-      return res.status(400).json({ error: `Perfil inválido (${ALLOWED.userRole.join(", ")}).` });
+    const { name, email, phone, altContact, address, dob, status, notes, nif } = req.body;
+    const roles = req.body.roles === undefined ? undefined : normalizeRoles(req.body.roles);
+    if (roles === null) {
+      return res.status(400).json({ error: `Perfis inválidos (${ROLES.join(", ")}).` });
     }
+    if (await adminOnlyTarget(req, req.params.id, roles)) return res.status(403).json({ error: ADMIN_ONLY });
     if (status !== undefined && !isAllowed("userStatus", status)) {
       return res.status(400).json({ error: `Estado inválido (${ALLOWED.userStatus.join(", ")}).` });
     }
     if (nif && !isValidNif(nif)) return res.status(400).json({ error: "NIF inválido." });
-    if (await wouldRemoveLastAdmin(req.params.id, role, status)) {
+    if (await wouldRemoveLastAdmin(req.params.id, roles, status)) {
       return res.status(400).json({ error: "Tem de existir pelo menos um administrador ativo." });
     }
     const updateData = {};
@@ -164,7 +179,7 @@ router.put("/users/:id", async (req, res) => {
     if (altContact !== undefined) updateData.altContact = altContact;
     if (address !== undefined) updateData.address = address;
     if (dob !== undefined) updateData.dob = dob ? new Date(dob) : null;
-    if (role !== undefined) updateData.role = role;
+    if (roles !== undefined) updateData.roles = roles;
     if (status !== undefined) updateData.status = status;
     if (notes !== undefined) updateData.notes = notes;
     if (nif !== undefined) updateData.nif = nif || null;
@@ -182,6 +197,7 @@ router.delete("/users/:id", async (req, res) => {
     if (req.params.id === req.user.id) {
       return res.status(400).json({ error: "Não podes eliminar a tua própria conta." });
     }
+    if (await adminOnlyTarget(req, req.params.id)) return res.status(403).json({ error: ADMIN_ONLY });
     if (await wouldRemoveLastAdmin(req.params.id, null, "inactive")) {
       return res.status(400).json({ error: "Tem de existir pelo menos um administrador ativo." });
     }

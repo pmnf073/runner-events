@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../services/api";
+import { isOrganizer } from "../utils/roles";
 import useBackToClose from "../hooks/useBackToClose";
 
 const V = (name) => `var(${name})`;
@@ -9,7 +10,7 @@ const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "jul
 // Top of the calendar: for admins and organizers, a shortcut to mark attendance at the
 // training happening now; for everyone, the club's attendance goal for the month.
 export default function TrainingHighlights({ user }) {
-  const isStaff = Boolean(user && ["admin", "organizer"].includes(user.role));
+  const isStaff = isOrganizer(user);
   const [current, setCurrent] = useState([]);
   const [goal, setGoal] = useState(null);
   const [editing, setEditing] = useState(false);

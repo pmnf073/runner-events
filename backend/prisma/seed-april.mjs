@@ -17,7 +17,7 @@ if (existing > 0) {
   });
 }
 
-const adminUser = await prisma.user.findFirst({ where: { role: "admin" } });
+const adminUser = await prisma.user.findFirst({ where: { roles: { has: "admin" } } });
 const createdBy = adminUser?.id || "system";
 
 const events = [

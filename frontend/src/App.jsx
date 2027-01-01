@@ -21,6 +21,7 @@ import ProfilePage from "./pages/ProfilePage";
 import DashboardPage from "./pages/DashboardPage";
 import AuditPage from "./pages/AuditPage";
 import AnnouncementsPage from "./pages/AnnouncementsPage";
+import { isAdmin, isManager, isOrganizer, rolesLabel } from "./utils/roles";
 import api from "./services/api";
 import AppUpdateBanner, { installedAppVersion } from "./components/AppUpdateBanner";
 import SplashScreen from "./components/SplashScreen";
@@ -166,8 +167,9 @@ function AppInner() {
   }
 
   const navStyle = { color: "var(--text-secondary)", textDecoration: "none", transition: "color 0.2s" };
-  const isAdmin = user?.role === "admin";
-  const isStaff = user && ["admin", "organizer"].includes(user.role);
+  const admin = isAdmin(user);
+  const organizer = isOrganizer(user);
+  const manager = isManager(user);
 
   const handleLogout = () => {
     setUserMenuOpen(false);
@@ -233,38 +235,44 @@ function AppInner() {
                     {/* User info */}
                     <div style={{ padding: "10px 16px", borderBottom: "1px solid var(--border-subtle)" }}>
                       <div style={{ fontWeight: 600, fontSize: 14, color: "var(--text-heading)" }}>{user.name}</div>
-                      <div style={{ fontSize: 11, color: "var(--text-muted)", textTransform: "capitalize" }}>{user.role}</div>
+                      <div style={{ fontSize: 11, color: "var(--text-muted)" }}>{rolesLabel(user)}</div>
                     </div>
 
-                    {/* Admin-only links */}
-                    {isAdmin && (
+                    {/* Organizador: eventos */}
+                    {organizer && (
                       <>
-                        <SubmenuLink to="/admin/users" label="Utilizadores" onClick={() => setUserMenuOpen(false)}
-                          icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>} />
-                        <SubmenuLink to="/admin/announcements" label="Comunicações" onClick={() => setUserMenuOpen(false)}
-                          icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4h16v16H4z" /><polyline points="22,6 12,13 2,6" /></svg>} />
-                        <SubmenuLink to="/admin/audit" label="Auditoria" onClick={() => setUserMenuOpen(false)}
-                          icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="8" y1="13" x2="16" y2="13" /><line x1="8" y1="17" x2="16" y2="17" /></svg>} />
-                        <SubmenuDivider />
-                      </>
-                    )}
-
-                    {/* Admin + Organizer links */}
-                    {isStaff && (
-                      <>
-                        <SubmenuLink to="/dashboard" label="Painel" onClick={() => setUserMenuOpen(false)}
-                          icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="20" x2="18" y2="10" /><line x1="12" y1="20" x2="12" y2="4" /><line x1="6" y1="20" x2="6" y2="14" /></svg>} />
                         <SubmenuLink to="/admin" label="Eventos" onClick={() => setUserMenuOpen(false)}
                           icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></svg>} />
                         <SubmenuLink to="/import" label="Importar" onClick={() => setUserMenuOpen(false)}
                           icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>} />
                         <SubmenuDivider />
+                      </>
+                    )}
+
+                    {/* Gestor: quotas e utilizadores */}
+                    {manager && (
+                      <>
+                        <SubmenuLink to="/dashboard" label="Painel" onClick={() => setUserMenuOpen(false)}
+                          icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="20" x2="18" y2="10" /><line x1="12" y1="20" x2="12" y2="4" /><line x1="6" y1="20" x2="6" y2="14" /></svg>} />
                         <SubmenuLink to="/members" label="Sócios" onClick={() => setUserMenuOpen(false)}
                           icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /></svg>} />
                         <SubmenuLink to="/fees" label="Anuidades" onClick={() => setUserMenuOpen(false)}
                           icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="1" x2="12" y2="23" /><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" /></svg>} />
                         <SubmenuLink to="/payments" label="Pagamentos" onClick={() => setUserMenuOpen(false)}
                           icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="1" y="4" width="22" height="16" rx="2" ry="2" /><line x1="1" y1="10" x2="23" y2="10" /></svg>} />
+                        <SubmenuLink to="/admin/users" label="Utilizadores" onClick={() => setUserMenuOpen(false)}
+                          icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>} />
+                        <SubmenuDivider />
+                      </>
+                    )}
+
+                    {/* Admin: o resto */}
+                    {admin && (
+                      <>
+                        <SubmenuLink to="/admin/announcements" label="Comunicações" onClick={() => setUserMenuOpen(false)}
+                          icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4h16v16H4z" /><polyline points="22,6 12,13 2,6" /></svg>} />
+                        <SubmenuLink to="/admin/audit" label="Auditoria" onClick={() => setUserMenuOpen(false)}
+                          icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="8" y1="13" x2="16" y2="13" /><line x1="8" y1="17" x2="16" y2="17" /></svg>} />
                         <SubmenuDivider />
                       </>
                     )}

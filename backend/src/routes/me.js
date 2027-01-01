@@ -12,7 +12,7 @@ router.use(requireUser);
 
 const PROFILE_FIELDS = {
   id: true, email: true, name: true, phone: true, altContact: true, address: true, dob: true,
-  nif: true, avatar: true, provider: true, role: true, status: true, emailOptOut: true,
+  nif: true, avatar: true, provider: true, roles: true, status: true, emailOptOut: true,
   calendarToken: true, createdAt: true,
 };
 

@@ -1,6 +1,6 @@
 import express from "express";
 import prisma from "../db.js";
-import { requireAdmin, requireStaff } from "../middleware/auth.js";
+import { requireManager } from "../middleware/auth.js";
 import { audit } from "../services/audit.js";
 import {
   applyFeeToMemberships,
@@ -14,7 +14,7 @@ import {
 import { ALLOWED, isAllowed } from "../utils/http.js";
 
 const router = express.Router();
-router.use(requireStaff);
+router.use(requireManager);
 
 /* ── GET /api/members — list all members with user data ── */
 router.get("/", async (req, res) => {
@@ -28,7 +28,7 @@ router.get("/", async (req, res) => {
             email: true,
             phone: true,
             nif: true,
-            role: true,
+            roles: true,
             status: true,
           },
         },
@@ -105,7 +105,7 @@ router.get("/:id", async (req, res) => {
         user: {
           select: {
             id: true, name: true, email: true, phone: true,
-            nif: true, role: true, status: true, address: true, dob: true,
+            nif: true, roles: true, status: true, address: true, dob: true,
           },
         },
         memberships: { orderBy: { year: "desc" }, include: { _count: { select: { payments: true } } } },
@@ -195,7 +195,7 @@ router.put("/:id", async (req, res) => {
 });
 
 /* ── DELETE /api/members/:id — remove the member record (the user account stays) ── */
-router.delete("/:id", requireAdmin, async (req, res) => {
+router.delete("/:id", async (req, res) => {
   try {
     const payments = await prisma.payment.count({ where: { memberId: req.params.id } });
     if (payments > 0) {

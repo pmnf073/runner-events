@@ -1,13 +1,13 @@
 import express from "express";
 import prisma from "../db.js";
-import { requireStaff } from "../middleware/auth.js";
+import { requireManager } from "../middleware/auth.js";
 import { audit } from "../services/audit.js";
 import { lockSequence, recalcMembership } from "../services/ledger.js";
 import { streamReceiptPdf } from "../services/receipt.js";
 import { ALLOWED, isAllowed } from "../utils/http.js";
 
 const router = express.Router();
-router.use(requireStaff);
+router.use(requireManager);
 
 const creditDescription = (payment) => `Pagamento #${payment.receiptNumber} (${payment.method})`;
 

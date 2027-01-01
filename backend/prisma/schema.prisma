@@ -14,7 +14,7 @@ model User {
   password   String?   // null for social login users
   avatar     String?
   provider   String    @default("local") // "local" | "google" | "facebook"
-  role       String    @default("member") // "admin" | "organizer" | "member"
+  roles      String[]  @default([]) // any of "organizer" | "manager" | "admin" (see src/utils/roles.js); none = regular user
   phone      String?
   altContact String?
   address    String?

@@ -1,6 +1,6 @@
 import { Router } from "express";
 import prisma from "../db.js";
-import { requireStaff, requireUser } from "../middleware/auth.js";
+import { requireOrganizer, requireUser } from "../middleware/auth.js";
 import { audit } from "../services/audit.js";
 import { isAllowed, serverError } from "../utils/http.js";
 import { ensurePersistedEvent, persistedEventId } from "../services/eventInstances.js";
@@ -46,7 +46,7 @@ const USER_FIELDS = { id: true, name: true, avatar: true };
 
 // PUT /api/rsvps/:eventId/users/:userId — admins and organizers answer for
 // someone else (e.g. a member who confirmed by phone). Body: { status }.
-router.put("/:eventId/users/:userId", requireStaff, async (req, res) => {
+router.put("/:eventId/users/:userId", requireOrganizer, async (req, res) => {
   try {
     const status = req.body?.status || "going";
     if (!isAllowed("rsvpStatus", status)) return res.status(400).json({ error: "Resposta inválida." });
@@ -69,7 +69,7 @@ router.put("/:eventId/users/:userId", requireStaff, async (req, res) => {
 });
 
 // DELETE /api/rsvps/:eventId/users/:userId — admins and organizers remove someone's answer
-router.delete("/:eventId/users/:userId", requireStaff, async (req, res) => {
+router.delete("/:eventId/users/:userId", requireOrganizer, async (req, res) => {
   try {
     const eventId = await persistedEventId(req.params.eventId);
     if (eventId) {

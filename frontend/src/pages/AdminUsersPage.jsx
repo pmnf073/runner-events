@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import DateInput from "../components/DateInput";
 import useBackToClose from "../hooks/useBackToClose";
+import { ROLES, ROLE_LABELS, isAdmin, rolesOf } from "../utils/roles";
 
 const API_URL = import.meta.env.VITE_API_URL || "";
 const V = (name) => `var(${name})`;
@@ -13,15 +14,15 @@ const STATUS_COLORS = {
 };
 
 const STATUS_LABELS = { pending: "Pendente", active: "Ativo", inactive: "Inativo", banned: "Banido" };
-const ROLE_LABELS = { admin: "Admin", organizer: "Organizador", member: "Membro" };
 
 const ROLE_COLORS = {
   admin: { bg: "rgba(239,68,68,0.15)", text: "var(--c-danger)" },
   organizer: { bg: "rgba(59,130,246,0.15)", text: "var(--c-info)" },
+  manager: { bg: "rgba(234,179,8,0.15)", text: "#ca8a04" },
   member: { bg: "rgba(156,163,175,0.15)", text: "#9ca3af" },
 };
 
-export default function AdminUsersPage() {
+export default function AdminUsersPage({ user: currentUser }) {
   const [users, setUsers] = useState([]);
   const [stats, setStats] = useState({});
   const [filter, setFilter] = useState("all");
@@ -69,7 +70,8 @@ export default function AdminUsersPage() {
 
   const filtered = users.filter((u) => {
     if (filter !== "all" && u.status !== filter) return false;
-    if (roleFilter !== "all" && u.role !== roleFilter) return false;
+    if (roleFilter === "member" && rolesOf(u).length) return false;
+    if (roleFilter !== "all" && roleFilter !== "member" && !rolesOf(u).includes(roleFilter)) return false;
     if (search) {
       const s = search.toLowerCase();
       return (u.name || "").toLowerCase().includes(s) || (u.email || "").toLowerCase().includes(s) || (u.phone || "").includes(s);
@@ -139,7 +141,7 @@ export default function AdminUsersPage() {
   const openEdit = (user) => {
     setEditId(user.id);
     setEditForm({
-      name: user.name, email: user.email, role: user.role, status: user.status,
+      name: user.name, email: user.email, roles: rolesOf(user), status: user.status,
       phone: user.phone || "", altContact: user.altContact || "",
       address: user.address || "", dob: user.dob ? user.dob.split("T")[0] : "",
       nif: user.nif || "", notes: user.notes || "",
@@ -194,7 +196,8 @@ export default function AdminUsersPage() {
           <option value="all">Todas as funções</option>
           <option value="admin">Admin</option>
           <option value="organizer">Organizador</option>
-          <option value="member">Membro</option>
+          <option value="manager">Gestor</option>
+          <option value="member">Só membro</option>
         </select>
       </div>
 
@@ -224,7 +227,8 @@ export default function AdminUsersPage() {
                 </div>
 
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                  <span style={badgeStyle(ROLE_COLORS[user.role] || ROLE_COLORS.member)}>{ROLE_LABELS[user.role] || user.role}</span>
+                  {rolesOf(user).length === 0 && <span style={badgeStyle(ROLE_COLORS.member)}>Membro</span>}
+                  {rolesOf(user).map((r) => <span key={r} style={badgeStyle(ROLE_COLORS[r] || ROLE_COLORS.member)}>{ROLE_LABELS[r] || r}</span>)}
                   <span style={badgeStyle(STATUS_COLORS[user.status] || STATUS_COLORS.pending)}>{STATUS_LABELS[user.status] || user.status}</span>
                 </div>
 
@@ -260,7 +264,24 @@ export default function AdminUsersPage() {
                   <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: 8 }}>
                     <div><label style={labelStyle}>Nome</label><input value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} style={inputStyle} /></div>
                     <div><label style={labelStyle}>Email</label><input value={editForm.email} onChange={(e) => setEditForm({ ...editForm, email: e.target.value })} style={inputStyle} /></div>
-                    <div><label style={labelStyle}>Função</label><select value={editForm.role} onChange={(e) => setEditForm({ ...editForm, role: e.target.value })} style={selectStyle}><option value="member">Membro</option><option value="organizer">Organizador</option><option value="admin">Admin</option></select></div>
+                    <div>
+                      <label style={labelStyle}>Perfis (acumuláveis; sem nenhum = membro)</label>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 14px", minHeight: isMobile ? 44 : 36, alignItems: "center" }}>
+                        {ROLES.map((r) => {
+                          const checked = editForm.roles.includes(r);
+                          // Only an admin can hand out or take away the admin role (the backend checks it too).
+                          const locked = r === "admin" && !isAdmin(currentUser);
+                          return (
+                            <label key={r} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: isMobile ? 15 : 13, color: V(locked ? "--text-muted" : "--text-primary"), cursor: locked ? "not-allowed" : "pointer", minHeight: 32 }}>
+                              <input type="checkbox" checked={checked} disabled={locked}
+                                onChange={() => setEditForm({ ...editForm, roles: checked ? editForm.roles.filter((x) => x !== r) : [...editForm.roles, r] })}
+                                style={{ width: 18, height: 18 }} />
+                              {ROLE_LABELS[r]}
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
                     <div><label style={labelStyle}>Estado</label><select value={editForm.status} onChange={(e) => setEditForm({ ...editForm, status: e.target.value })} style={selectStyle}><option value="pending">Pendente</option><option value="active">Ativo</option><option value="inactive">Inativo</option><option value="banned">Banido</option></select></div>
                     <div><label style={labelStyle}>Telefone</label><input value={editForm.phone} onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })} style={inputStyle} /></div>
                     <div><label style={labelStyle}>Contacto Alternativo</label><input value={editForm.altContact} onChange={(e) => setEditForm({ ...editForm, altContact: e.target.value })} style={inputStyle} /></div>

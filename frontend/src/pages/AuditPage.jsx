@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { isAdmin } from "../utils/roles";
 import { useNavigate } from "react-router-dom";
 import api from "../services/api";
 
@@ -77,7 +78,7 @@ export default function AuditPage({ user }) {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!user || user.role !== "admin") {
+    if (!isAdmin(user)) {
       navigate("/");
       return;
     }

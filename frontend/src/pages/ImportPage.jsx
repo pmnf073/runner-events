@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { isOrganizer } from "../utils/roles";
 import api from "../services/api";
 
 const V = (name) => `var(${name})`;
@@ -46,8 +47,8 @@ export default function ImportPage({ user }) {
   };
 
   useEffect(() => {
-    if (user?.role === "admin") loadSyncStatus();
-  }, [user?.role]);
+    if (isOrganizer(user)) loadSyncStatus();
+  }, [user]);
 
   const handleFindImages = async () => {
     setImagesLoading(true);
@@ -94,8 +95,8 @@ export default function ImportPage({ user }) {
     }
   };
 
-  if (!user || user.role !== "admin") {
-    return <div style={{ textAlign: "center", padding: 80, color: V("--text-secondary") }}>Acesso restrito a administradores.</div>;
+  if (!isOrganizer(user)) {
+    return <div style={{ textAlign: "center", padding: 80, color: V("--text-secondary") }}>Acesso restrito a organizadores.</div>;
   }
 
   const addFiles = (fileList) => {
