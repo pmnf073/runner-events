@@ -54,13 +54,19 @@ function plain(text) {
   return words(text).join(" ");
 }
 
+// Named accents (&ccedil;, &atilde;, ...) become the plain letter; the rest of
+// the entities are decoded by decodeEntities.
+function decodeAccents(text) {
+  return text.replace(/&([a-z])(?:acute|grave|circ|tilde|cedil|uml|ring);/gi, "$1");
+}
+
 function stripTags(html) {
-  return decodeEntities(
+  return decodeEntities(decodeAccents(
     html
       .replace(/<(script|style|noscript|svg|template)[\s\S]*?<\/\1>/gi, " ")
       .replace(/<!--[\s\S]*?-->/g, " ")
       .replace(/<[^>]+>/g, " "),
-  ).replace(/\s+/g, " ").trim();
+  )).replace(/\s+/g, " ").trim();
 }
 
 function metaContent(html, attr, name) {
@@ -101,9 +107,9 @@ export function assessRegistrationPage(page, event) {
   try {
     path = decodeURIComponent(new URL(page.url).pathname).replace(/[-_/.+]/g, " ");
   } catch { /* keep empty */ }
-  const title = decodeEntities(/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1] || "");
+  const title = decodeEntities(decodeAccents(/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1] || ""));
   const headings = [...html.matchAll(/<h[1-3][^>]*>([\s\S]*?)<\/h[1-3]>/gi)].map((m) => stripTags(m[1]));
-  const head = [title, decodeEntities(metaContent(html, "property", "og:title")), ...headings, path].join(" | ");
+  const head = [title, decodeEntities(decodeAccents(metaContent(html, "property", "og:title"))), ...headings, path].join(" | ");
   const body = stripTags(html);
 
   // About this event: every identifying word of the name is in the page title,

@@ -104,3 +104,8 @@ test("fetchPage refuses addresses inside the server's network", async () => {
   assert.equal(await fetchPage("ftp://example.pt/"), null);
   await assert.rejects(fetchPage("http://localhost:9/"), /não permitido/);
 });
+
+test("named accent entities are read as letters", () => {
+  const html = `<title>Vulcan Trail 2027</title><p>Modo de inscri&ccedil;&atilde;o</p>`;
+  assert.equal(assessRegistrationPage(page(html), event).status, "valid");
+});
