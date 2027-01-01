@@ -1,5 +1,6 @@
 import jwt from "jsonwebtoken";
 import prisma from "../db.js";
+import { hasRole } from "../utils/roles.js";
 
 if (!process.env.JWT_SECRET && process.env.NODE_ENV === "production") {
   throw new Error("JWT_SECRET is required in production");
@@ -8,7 +9,7 @@ if (!process.env.JWT_SECRET && process.env.NODE_ENV === "production") {
 export const JWT_SECRET = process.env.JWT_SECRET || "dev-secret-change-in-production";
 
 export const signToken = (user) =>
-  jwt.sign({ id: user.id, email: user.email, role: user.role, status: user.status }, JWT_SECRET, { expiresIn: "7d" });
+  jwt.sign({ id: user.id, email: user.email, roles: user.roles, status: user.status }, JWT_SECRET, { expiresIn: "7d" });
 
 // Attaches req.user (read from the database, so role and status changes apply at once)
 // when a valid Bearer token is present. Anonymous requests pass through.
@@ -30,21 +31,17 @@ export function requireUser(req, res, next) {
   next();
 }
 
-// Requires an active user with one of the given roles.
-export function requireRole(...roles) {
+// Requires an active user holding the role (admin holds every role).
+export function requireRole(role) {
   return (req, res, next) =>
     requireUser(req, res, () => {
-      if (!roles.includes(req.user.role)) return res.status(403).json({ error: "Acesso restrito." });
+      if (!hasRole(req.user, role)) return res.status(403).json({ error: "Acesso restrito." });
       next();
     });
 }
 
 export const requireAdmin = requireRole("admin");
-export const requireStaff = requireRole("admin", "organizer");
-
-// Event manager ("event_manager"): creates, edits and deletes calendar events and manages
-// RSVPs and attendance, with no access to users, members, fees or payments.
-export const EVENT_STAFF_ROLES = ["admin", "organizer", "event_manager"];
-export const isEventStaff = (user) => Boolean(user && EVENT_STAFF_ROLES.includes(user.role));
-// Events (create, edit, delete, image helpers), others' RSVPs, attendance and the monthly goal.
-export const requireEventStaff = requireRole(...EVENT_STAFF_ROLES);
+// Events: calendar, RSVPs of others, attendance, TeamUp import.
+export const requireOrganizer = requireRole("organizer");
+// Fees and users: members, fees, payments, user accounts, dashboard.
+export const requireManager = requireRole("manager");

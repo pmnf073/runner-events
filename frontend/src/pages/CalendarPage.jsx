@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import api from "../services/api";
-import { canManageEvents } from "../utils/roles";
+import { isOrganizer } from "../utils/roles";
 import { localDateKey, isAllDayEvent } from "../utils/format";
 import TrainingHighlights from "../components/TrainingHighlights";
 
@@ -197,7 +197,7 @@ export default function CalendarPage({ user }) {
   const nextMonth = () => goToMonth(new Date(year, month + 1, 1));
 
   const handleDayClick = (day) => {
-    if (!canManageEvents(user)) return;
+    if (!isOrganizer(user)) return;
     const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
     navigate(`/admin?date=${dateStr}`);
   };
@@ -493,7 +493,7 @@ export default function CalendarPage({ user }) {
             const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
             const isToday = dateStr === todayStr;
             const dayEvents = getEventsForDay(day);
-            const isStaff = canManageEvents(user);
+            const isStaff = isOrganizer(user);
             return (
               <div key={day} className="calendar-day">
                 <div onClick={() => handleDayClick(day)} style={{ fontSize: 14, fontWeight: 500, marginBottom: 4, color: isToday ? "#CC3333" : cssVar("--text-secondary"), cursor: isStaff ? "pointer" : "default" }} title={isStaff ? "Novo registo" : ""}>{day}</div>

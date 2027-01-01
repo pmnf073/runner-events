@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import api from "../services/api";
-import { canManageEvents } from "../utils/roles";
+import { isOrganizer } from "../utils/roles";
 import DatePicker from "react-datepicker";
 import { registerLocale, setDefaultLocale } from "react-datepicker";
 import pt from "date-fns/locale/pt";
@@ -580,8 +580,8 @@ export default function AdminPage({ user }) {
     }
   };
 
-  if (!canManageEvents(user)) {
-    return <div className="text-center py-20 text-gray-400">Acesso restrito à direção e aos gestores de eventos.</div>;
+  if (!isOrganizer(user)) {
+    return <div className="text-center py-20 text-gray-400">Acesso restrito a organizadores.</div>;
   }
 
   if (showForm) {

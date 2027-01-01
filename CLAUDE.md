@@ -32,7 +32,7 @@ npm run dev
 npm run build
 ```
 
-Backend unit tests (pure logic: recurrence, ICS parsing, NIF, Portugal Running name matching, the image extractor's DNS check) run with `npm test` in `backend/` (`node --test`, files in `backend/test/`). There is no linter and no type checker. Verify frontend changes with `npm run build` in `frontend/` and by running the app.
+Backend unit tests (pure logic: roles, recurrence, ICS parsing, NIF, Portugal Running name matching, the image extractor's DNS check) run with `npm test` in `backend/` (`node --test`, files in `backend/test/`). There is no linter and no type checker. Verify frontend changes with `npm run build` in `frontend/` and by running the app.
 
 ## Environment
 
@@ -60,9 +60,8 @@ Frontend on Vercel (root `frontend/`, SPA rewrite in `vercel.json`), backend on 
 
 Authentication is a JWT (7 days, payload `{ id, email, role, status }`) sent as `Authorization: Bearer`. The frontend keeps it in `localStorage` under `token`. OAuth logins end in a redirect to the frontend route `/auth/callback` carrying the token.
 
-Authorization lives in `middleware/auth.js`. `loadUser` runs for every request and attaches `req.user` **from the database** when a valid token is present, so role and status changes apply immediately; route files use `requireUser` (active account), `requireStaff` (admin or organizer) and `requireAdmin`. `/auth/login`, `/auth/register` and `/auth/change-password` are rate-limited in memory (`middleware/rateLimit.js`). API error messages go through `serverError` (`utils/http.js`), which logs the real error and returns a generic pt-PT message; `ALLOWED` there lists the valid values of the enum-like fields.
-
-Roles are `admin`, `organizer`, `event_manager`, `member`. `event_manager` manages only the calendar through `requireEventStaff` (admin, organizer, event_manager: create/edit/delete events and the `/admin` events page, image helpers, others' RSVPs, attendance, monthly goal); it has no access to users, members, fees, payments, the TeamUp import (`requireStaff`) or the dashboard. Frontend checks are in `src/utils/roles.js`. User `status` is `pending` until an admin approves the `Registration`; pending, inactive and banned users cannot log in. Enum-like fields are plain strings in the Prisma schema, with the allowed values listed in comments there.
+Authorization lives in `middleware/auth.js`. `loadUser` runs for every request and attaches `req.user` **from the database** when a valid token is present, so role and status changes apply immediately; route files use `requireUser` (active account), `requireOrganizer`, `requireManager` and `requireAdmin`. `/auth/login`, `/auth/register` and `/auth/change-password` are rate-limited in memory (`middleware/rateLimit.js`). API error messages go through `serverError` (`utils/http.js`), which logs the real error and returns a generic pt-PT message; `ALLOWED` there lists the valid values of the enum-like fields.
+Roles add up: `User.roles` is a list of `organizer` (everything about events: calendar, `/admin` events page, others' RSVPs, attendance, monthly goal, TeamUp import), `manager` (fees and users: members, fees, payments, user accounts, dashboard) and `admin` (everything, plus announcements and the audit log); an empty list is a regular user, and every role is also a regular user. `hasRole` in `utils/roles.js` treats admin as holding every role. Only an admin may edit or delete an admin account or grant/remove the admin role. Frontend checks are in `src/utils/roles.js`.. User `status` is `pending` until an admin approves the `Registration`; pending, inactive and banned users cannot log in. Enum-like fields are plain strings in the Prisma schema, with the allowed values listed in comments there.
 
 ### Email, reminders, receipts and audit
 
@@ -95,7 +94,7 @@ The Prisma model for RSVPs is `Rsvp` (table `"RSVP"`), accessed as `prisma.rsvp`
 
 ### Training attendance
 
-`Attendance` records who actually came to a training (`type: "training"`); members only RSVP, and admins and organizers mark attendance (`/api/attendance`, from 30 min before the start, correctable afterwards). Other members see only counts and whether they were marked. `utils/attendance.js` holds the pure rules (tested): weeks are Monday–Sunday in Lisbon, the streak counts consecutive weeks with at least one attended training, and weeks with no training held (none scheduled or all cancelled) do not break it; badges are computed from the attendances, not stored. `AttendanceGoal` is the club's goal per month (`YYYY-MM`), set by the staff and shown on the calendar.
+`Attendance` records who actually came to a training (`type: "training"`); members only RSVP, and organizers (and admins) mark attendance (`/api/attendance`, from 30 min before the start, correctable afterwards). Other members see only counts and whether they were marked. `utils/attendance.js` holds the pure rules (tested): weeks are Monday–Sunday in Lisbon, the streak counts consecutive weeks with at least one attended training, and weeks with no training held (none scheduled or all cancelled) do not break it; badges are computed from the attendances, not stored. `AttendanceGoal` is the club's goal per month (`YYYY-MM`), set by the staff and shown on the calendar.
 
 ### Frontend
 

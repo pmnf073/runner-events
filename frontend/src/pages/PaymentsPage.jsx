@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { isManager } from "../utils/roles";
 import { useNavigate } from "react-router-dom";
 import api, { openApiFile } from "../services/api";
 import { formatCurrency, formatDate, membershipStatusLabel } from "../utils/format";
@@ -89,7 +90,7 @@ export default function PaymentsPage({ user }) {
   const twoCols = isMobile ? "1fr" : "1fr 1fr";
 
   useEffect(() => {
-    if (!user || !["admin", "organizer"].includes(user.role)) {
+    if (!isManager(user)) {
       navigate("/");
       return;
     }

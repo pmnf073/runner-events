@@ -28,7 +28,6 @@ async function findOrCreateOAuthUser({ provider, email, name, avatar }) {
       name,
       avatar,
       provider,
-      role: "member",
       status: "pending",
       registrations: { create: { status: "pending" } },
     },
@@ -75,8 +74,7 @@ router.post("/register", async (req, res) => {
         address: address || null,
         dob: dob ? new Date(dob) : null,
         provider: "local",
-        role: "member",
-        status: "pending",
+          status: "pending",
         invitedBy: invitedBy || null,
         nif: nif || null,
         registrations: { create: { status: "pending" } },
@@ -86,7 +84,7 @@ router.post("/register", async (req, res) => {
     const token = signToken(user);
     res.status(201).json({
       token,
-      user: { id: user.id, email: user.email, name: user.name, role: user.role, status: user.status },
+      user: { id: user.id, email: user.email, name: user.name, roles: user.roles, status: user.status },
       message: "Registo efetuado. A tua conta será revista por um administrador.",
     });
   } catch (err) {
@@ -110,7 +108,7 @@ router.post("/login", async (req, res) => {
     if (user.status === "inactive") return res.status(403).json({ error: "Conta desativada.", status: "inactive" });
     res.json({
       token: signToken(user),
-      user: { id: user.id, email: user.email, name: user.name, role: user.role, status: user.status },
+      user: { id: user.id, email: user.email, name: user.name, roles: user.roles, status: user.status },
     });
   } catch (err) {
     serverError(res, err);
@@ -187,8 +185,8 @@ if (process.env.FACEBOOK_APP_ID && process.env.FACEBOOK_APP_SECRET) {
 // ─── Auth Me ───
 router.get("/me", (req, res) => {
   if (!req.user) return res.json({ authenticated: false });
-  const { id, email, name, role, status, avatar, password } = req.user;
-  res.json({ authenticated: true, user: { id, email, name, role, status, avatar, hasPassword: Boolean(password) } });
+  const { id, email, name, roles, status, avatar, password } = req.user;
+  res.json({ authenticated: true, user: { id, email, name, roles, status, avatar, hasPassword: Boolean(password) } });
 });
 
 // ─── Change Password (authenticated user) ───

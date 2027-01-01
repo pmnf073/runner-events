@@ -1,6 +1,7 @@
 import { Router } from "express";
 import prisma from "../db.js";
-import { isEventStaff, requireEventStaff, requireUser } from "../middleware/auth.js";
+import { requireOrganizer, requireUser } from "../middleware/auth.js";
+import { hasRole } from "../utils/roles.js";
 import { audit } from "../services/audit.js";
 import { ensurePersistedEvent, findEvent } from "../services/eventInstances.js";
 import { listEvents } from "../services/events.js";
@@ -43,7 +44,7 @@ async function eventAttendance(req, found) {
     attended: attendances.some((a) => a.userId === req.user.id),
     markingOpen: event.type === "training" && canMark(event),
     opensAt: trainingWindow(event).opensAt,
-    attendees: isEventStaff(req.user)
+    attendees: hasRole(req.user, "organizer")
       ? attendances.map((a) => ({ userId: a.userId, createdAt: a.createdAt, user: a.user }))
       : undefined,
   };
@@ -61,7 +62,7 @@ router.get("/events/:eventId", async (req, res) => {
 });
 
 // PUT /api/attendance/events/:eventId/users/:userId — staff marks or clears someone's attendance
-router.put("/events/:eventId/users/:userId", requireEventStaff, async (req, res) => {
+router.put("/events/:eventId/users/:userId", requireOrganizer, async (req, res) => {
   try {
     const present = Boolean(req.body.present);
     const found = await findEvent(req.params.eventId);
@@ -91,7 +92,7 @@ router.put("/events/:eventId/users/:userId", requireEventStaff, async (req, res)
 });
 
 // GET /api/attendance/people — active users the staff can mark as present
-router.get("/people", requireEventStaff, async (_req, res) => {
+router.get("/people", requireOrganizer, async (_req, res) => {
   try {
     res.json(await prisma.user.findMany({ where: { status: "active" }, select: USER_FIELDS, orderBy: { name: "asc" } }));
   } catch (err) {
@@ -100,7 +101,7 @@ router.get("/people", requireEventStaff, async (_req, res) => {
 });
 
 // GET /api/attendance/current — trainings happening now, for the staff's shortcut banner
-router.get("/current", requireEventStaff, async (_req, res) => {
+router.get("/current", requireOrganizer, async (_req, res) => {
   try {
     const now = new Date();
     const events = await listEvents({
@@ -161,7 +162,7 @@ router.get("/goal", async (req, res) => {
 });
 
 // PUT /api/attendance/goal — staff sets (or with target null, removes) a month's goal
-router.put("/goal", requireEventStaff, async (req, res) => {
+router.put("/goal", requireOrganizer, async (req, res) => {
   try {
     const { month, target } = req.body;
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month || "")) return res.status(400).json({ error: "Mês inválido." });

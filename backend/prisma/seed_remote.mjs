@@ -15,7 +15,7 @@ async function login() {
   });
   const ld = await lr.json();
   if (!ld.token) { console.error('Login failed:', ld); process.exit(1); }
-  console.log('Auth OK (role: ' + JSON.parse(atob(ld.token.split('.')[1])).role + ')');
+  console.log('Auth OK (roles: ' + JSON.parse(atob(ld.token.split('.')[1])).roles + ')');
   return ld.token;
 }
 

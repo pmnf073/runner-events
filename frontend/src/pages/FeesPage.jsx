@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { isManager } from "../utils/roles";
 import { useNavigate } from "react-router-dom";
 import api from "../services/api";
 import { formatDate } from "../utils/format";
@@ -42,7 +43,7 @@ export default function FeesPage({ user }) {
   }, []);
 
   useEffect(() => {
-    if (!user || !["admin", "organizer"].includes(user.role)) {
+    if (!isManager(user)) {
       navigate("/");
       return;
     }

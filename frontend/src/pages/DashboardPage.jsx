@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { isManager } from "../utils/roles";
 import { Link, useNavigate } from "react-router-dom";
 import api from "../services/api";
 import { formatCurrency, formatDate } from "../utils/format";
@@ -22,7 +23,7 @@ export default function DashboardPage({ user }) {
   }, []);
 
   useEffect(() => {
-    if (!user || !["admin", "organizer"].includes(user.role)) {
+    if (!isManager(user)) {
       navigate("/");
       return;
     }
@@ -54,7 +55,7 @@ export default function DashboardPage({ user }) {
   const tiles = [
     { label: "Sócios ativos", value: activeMembers, to: "/members" },
     { label: `Quotas ${data.year} regularizadas`, value: `${membershipsSettled} / ${membershipsTotal}`, to: "/fees" },
-    { label: "Inscrições por aprovar", value: data.pendingRegistrations, to: user.role === "admin" ? "/admin/users" : null, alert: data.pendingRegistrations > 0 },
+    { label: "Inscrições por aprovar", value: data.pendingRegistrations, to: "/admin/users", alert: data.pendingRegistrations > 0 },
     { label: "Eventos nos próximos 30 dias", value: data.upcomingEvents, to: "/calendar" },
   ];
 

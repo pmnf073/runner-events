@@ -1,14 +1,14 @@
 import { Router } from "express";
 import prisma from "../db.js";
-import { requireAdmin, requireStaff } from "../middleware/auth.js";
+import { requireAdmin, requireManager } from "../middleware/auth.js";
 import { serverError, toCents } from "../utils/http.js";
 
 const router = Router();
-router.use(requireStaff);
+router.use(requireManager);
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-// GET /api/dashboard — indicators for the direção (admin and organizer).
+// GET /api/dashboard — indicators for the direção (manager and admin).
 router.get("/", async (_req, res) => {
   try {
     const now = new Date();
