@@ -109,3 +109,14 @@ test("named accent entities are read as letters", () => {
   const html = `<title>Vulcan Trail 2027</title><p>Modo de inscri&ccedil;&atilde;o</p>`;
   assert.equal(assessRegistrationPage(page(html), event).status, "valid");
 });
+
+test("a copyright year in the footer is not another edition", () => {
+  const html = `<title>Inscrições – Fimdaeuropa</title><h2>Inscreve-te e corre connosco!</h2><h6>© 2026 Corrida Fim da Europa</h6>`;
+  const result = assessRegistrationPage(page(html, { url: "https://fimdaeuropa.com/inscricoes/" }), { title: "Fim da Europa 2027", date: "2027-01-31T00:00:00Z" });
+  assert.deepEqual(result, { status: "valid", reason: null });
+});
+
+test("one phase sold out while another is open is not closed", () => {
+  const html = `<title>Vulcan Trail 2027</title><p>1ª Fase · ESGOTADA</p><p>2ª Fase · ABERTA</p><a>Inscreva-se já</a>`;
+  assert.deepEqual(assessRegistrationPage(page(html), event), { status: "valid", reason: null });
+});
