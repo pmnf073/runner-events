@@ -19,13 +19,21 @@ const V = (name) => `var(${name})`;
 
 const isWebUrl = (text) => /^https?:\/\/\S+$/i.test((text || "").trim());
 
-function hostOf(url) {
-  try {
-    return new URL(url).hostname.replace(/^www\./, "");
-  } catch {
-    return url;
-  }
+// The event's web addresses in the order the backend checks them
+// (services/linkCheck.js): a location that is only a link, then the URL field.
+function linkCandidates(event) {
+  const list = [];
+  if (isWebUrl(event.location)) list.push(event.location.trim());
+  if (isWebUrl(event.url) && !list.includes(event.url.trim())) list.push(event.url.trim());
+  return list;
 }
+
+const LINK_STATUS_LABELS = {
+  valid: "✅ Validado automaticamente",
+  confirmed: "✅ Confirmado pela direção",
+  invalid: "⚠️ Não validado",
+  unreachable: "⚠️ Não foi possível abrir",
+};
 
 // Turns the web addresses inside a line of the description into links.
 function linkify(text) {
@@ -140,6 +148,26 @@ export default function EventPage() {
   const rsvpStatus = user ? rsvps.find((r) => r.userId === user.id)?.status ?? null : null;
 
   const [staffError, setStaffError] = useState("");
+
+  // Staff: check the registration link now, or confirm it by hand.
+  const [linkBusy, setLinkBusy] = useState(false);
+  const [linkError, setLinkError] = useState("");
+  const runLinkCheck = async (confirmLink) => {
+    if (confirmLink && !confirm("Confirmas que este link é a página de inscrições deste evento?")) return;
+    setLinkBusy(true);
+    setLinkError("");
+    const url = linkCandidates(event).find((link) => link === event.linkCheckUrl) || linkCandidates(event)[0];
+    const res = await api(`/api/events/${id}/link-check`, {
+      method: "POST",
+      body: JSON.stringify(confirmLink ? { confirm: true, url } : {}),
+    }).catch(() => null);
+    const data = res ? await res.json().catch(() => null) : null;
+    if (res?.ok && data) setEvent((prev) => ({ ...prev, ...data }));
+    else if (!res) setLinkError("Sem ligação. Tenta outra vez.");
+    else if (res.status === 404 && !data?.error) setLinkError("O servidor ainda não tem esta função (falta atualizar o backend).");
+    else setLinkError(data?.error || `Não foi possível validar (erro ${res.status}).`);
+    setLinkBusy(false);
+  };
   const removeRsvp = async (rsvp) => {
     if (!confirm(`Remover ${rsvp.user.name} da lista de quem vai?`)) return;
     setStaffError("");
@@ -184,9 +212,16 @@ export default function EventPage() {
   // Events imported from TeamUp often carry the race's page (registrations)
   // in the location field, so a location that is only a web address is shown
   // as the registration link instead of as a place.
+  // The "Inscrições" button only appears once the backend has validated the
+  // link (or the staff confirmed it) and the link is still the event's.
   const locationIsUrl = isWebUrl(event.location);
-  const registrationUrl = event.url || (locationIsUrl ? event.location.trim() : null);
-  const extraLocationUrl = locationIsUrl && event.url && event.location.trim() !== event.url ? event.location.trim() : null;
+  const candidates = linkCandidates(event);
+  const linkChecked = candidates.includes(event.linkCheckUrl);
+  const registrationUrl = linkChecked && ["valid", "confirmed"].includes(event.linkStatus) ? event.linkCheckUrl : null;
+  const registrationButton = {
+    ...calendarButton, minHeight: 48, padding: "12px 24px", fontSize: 16, fontWeight: 700,
+    background: "var(--c-accent)", color: "#fff", border: "1px solid var(--c-accent)",
+  };
   const date = new Date(event.date);
   const allDay = isAllDayEvent(event);
   const endDate = event.endDate ? new Date(event.endDate) : null;
@@ -273,23 +308,46 @@ export default function EventPage() {
               </div>
             </div>
           )}
-          {registrationUrl && (
-            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              <span style={{ fontSize: 20 }}>🔗</span>
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 14, color: V("--text-secondary") }}>Inscrições e informações</div>
-                <a href={registrationUrl} target="_blank" rel="noopener noreferrer" style={{ fontWeight: 600, color: "var(--c-accent)", wordBreak: "break-all" }}>
-                  Abrir página do evento ({hostOf(registrationUrl)}) ↗
-                </a>
-                {extraLocationUrl && (
-                  <div style={{ marginTop: 4 }}>
-                    <a href={extraLocationUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize: 14, color: "var(--c-accent)", wordBreak: "break-all" }}>{extraLocationUrl}</a>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
         </div>
+
+        {registrationUrl && (
+          <div style={{ marginTop: 20 }}>
+            <a href={registrationUrl} target="_blank" rel="noopener noreferrer" style={registrationButton}>
+              📝 Inscrições
+            </a>
+            {event.linkStatus === "valid" && event.linkReason && (
+              <div style={{ marginTop: 6, fontSize: 13, color: V("--text-secondary") }}>{event.linkReason}</div>
+            )}
+          </div>
+        )}
+
+        {isStaff && candidates.length > 0 && (
+          <div style={{ marginTop: 16, padding: 12, borderRadius: 8, border: `1px dashed ${V("--border-subtle")}`, fontSize: 14 }}>
+            <div style={{ color: V("--text-secondary"), marginBottom: 4 }}>Link de inscrições (só a direção vê isto)</div>
+            <div style={{ fontWeight: 600, color: V("--text-primary") }}>
+              {linkChecked ? LINK_STATUS_LABELS[event.linkStatus] || "⏳ Por validar" : "⏳ Por validar"}
+            </div>
+            {linkChecked && event.linkReason && event.linkStatus !== "confirmed" && (
+              <div style={{ color: V("--text-secondary"), marginTop: 2 }}>{event.linkReason}</div>
+            )}
+            {candidates.map((link) => (
+              <div key={link} style={{ marginTop: 4 }}>
+                <a href={link} target="_blank" rel="noopener noreferrer" style={{ color: "var(--c-accent)", wordBreak: "break-all" }}>{link}</a>
+              </div>
+            ))}
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
+              <button type="button" onClick={() => runLinkCheck(false)} disabled={linkBusy} style={calendarButton}>
+                {linkBusy ? "A validar..." : "🔄 Validar agora"}
+              </button>
+              {!registrationUrl && (
+                <button type="button" onClick={() => runLinkCheck(true)} disabled={linkBusy} style={calendarButton}>
+                  Confirmar link manualmente
+                </button>
+              )}
+            </div>
+            {linkError && <div style={{ color: "#dc2626", marginTop: 6 }}>{linkError}</div>}
+          </div>
+        )}
 
         {/* Add to calendar */}
         <div style={{ marginTop: 20, display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>

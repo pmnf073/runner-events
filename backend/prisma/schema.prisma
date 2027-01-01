@@ -90,6 +90,12 @@ model Event {
   gpxUrl      String?
   url         String?
   imageUrl    String?
+  // Registration link check (services/linkCheck.js): the link checked, its result
+  // and when. Members only see the link when linkStatus is "valid" or "confirmed".
+  linkCheckUrl  String?
+  linkStatus    String?   // "valid" | "confirmed" | "invalid" | "unreachable" | null
+  linkReason    String?
+  linkCheckedAt DateTime?
   createdBy   String   @default("system")
   sourceUid   String?  @unique // UID from external .ics import (for dedup)
   

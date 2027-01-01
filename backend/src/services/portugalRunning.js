@@ -16,10 +16,10 @@ const ROBOTS_TTL_MS = 24 * 60 * 60 * 1000;
 const SKIPPED_TYPES = ["meeting", "social"];
 const SKIPPED_TITLES = /treino|reuni|entrega/i;
 
-const STOP_WORDS = new Set(["de", "do", "da", "dos", "das", "e", "a", "o", "em", "na", "no", "prova", "edicao", "ed"]);
+export const STOP_WORDS = new Set(["de", "do", "da", "dos", "das", "e", "a", "o", "em", "na", "no", "prova", "edicao", "ed"]);
 const ROMAN = /^(?=[ivxlc]+$)c{0,3}(xc|xl|l?x{0,3})(ix|iv|v?i{0,3})$/;
 
-function words(title) {
+export function words(title) {
   return String(title || "")
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
@@ -42,7 +42,7 @@ function nameParts(title) {
     .split(/:|\s[|–-]\s/);
 }
 
-function baseName(title) {
+export function baseName(title) {
   return nameParts(title)[0];
 }
 
@@ -106,7 +106,7 @@ function metaContent(html, attr, name) {
   return (html.match(re1) || html.match(re2))?.[1] || null;
 }
 
-function decodeEntities(text) {
+export function decodeEntities(text) {
   return text
     .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
     .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCharCode(parseInt(n, 16)))

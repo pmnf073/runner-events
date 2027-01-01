@@ -8,7 +8,7 @@ const MAX_HTML_BYTES = 2 * 1024 * 1024;
 
 // Event links are external pages; refuse addresses inside the server's network
 // (loopback, private ranges, link-local/cloud metadata).
-function isPrivateAddress(address) {
+export function isPrivateAddress(address) {
   if (net.isIPv6(address)) {
     const a = address.toLowerCase();
     if (a.startsWith("::ffff:")) return isPrivateAddress(a.slice(7));
