@@ -10,7 +10,14 @@ import { STOP_WORDS, baseName, decodeEntities, words } from "./portugalRunning.j
 // registrations. The result is stored on the event (link* columns); members
 // only see links with status "valid" or "confirmed" (set by the staff).
 
-const USER_AGENT = "Mozilla/5.0 (compatible; AlvercaUrbanRunnersBot/1.0; +https://www.alvercaurbanrunners.pt)";
+// Some sites drop the connection ("socket hang up") when a client that is not
+// a browser sends a browser-like User-Agent (fimdaeuropa.com does), others only
+// answer browser-like ones. The plain bot name goes first; the other is tried
+// once when the first is refused or the connection is dropped.
+const USER_AGENTS = [
+  "AlvercaUrbanRunnersBot/1.0 (+https://www.alvercaurbanrunners.pt)",
+  "Mozilla/5.0 (compatible; AlvercaUrbanRunnersBot/1.0; +https://www.alvercaurbanrunners.pt)",
+];
 const TIMEOUT_MS = 8000;
 const MAX_REDIRECTS = 5;
 const MAX_HTML_BYTES = 2 * 1024 * 1024;
@@ -31,6 +38,9 @@ const GENERIC_WORDS = new Set([
 
 const REGISTRATION = /\binscri[cç]|\binscrev|\binscricao|\binscricoes|\bregisto\b|\bregistration|\bregister\b|\bsign ?up\b|\bbilhete|\btickets?\b|\binscriptions?\b/i;
 const CLOSED = /inscri\w*\s+(?:estao\s+|est[aã]o\s+)?(?:encerrad|fechad|esgotad)|\besgotad[oa]s?\b|sold ?out|registration (?:is )?closed/i;
+const OPEN = /inscri\w*\s+(?:estao\s+)?abert|\babert[ao]s?\b|inscreva-se|inscreve-te|register now|sign up now|registration (?:is )?open/i;
+// "© 2026" in the footer says nothing about the edition.
+const COPYRIGHT_YEAR = /(?:©|&copy;|copyright|\(c\))\s*(?:20\d\d\s*[-–]\s*)?20\d\d/gi;
 
 // Every web address the event points to, in the order they are tried: the
 // location first (TeamUp events carry the race page there), then the URL field.
@@ -126,7 +136,7 @@ export function assessRegistrationPage(page, event) {
   // Same edition: when the title, headings or address name years, one of them
   // must be the event's year.
   const year = event.date ? new Date(event.date).getUTCFullYear() : null;
-  const years = [...new Set((ascii(head).match(/\b20\d\d\b/g) || []).map(Number))];
+  const years = [...new Set((ascii(head.replace(COPYRIGHT_YEAR, " ")).match(/\b20\d\d\b/g) || []).map(Number))];
   if (year && years.length && !years.includes(year)) {
     return { status: "invalid", reason: `A página parece ser de outra edição (${years.join(", ")}).` };
   }
@@ -137,7 +147,8 @@ export function assessRegistrationPage(page, event) {
     .join(" ");
   const text = ascii(`${body} ${links} ${path}`);
   if (!REGISTRATION.test(text)) return { status: "invalid", reason: "A página não fala de inscrições." };
-  if (CLOSED.test(text)) return { status: "valid", reason: "A página indica inscrições encerradas ou esgotadas." };
+  // One phase sold out while another is open is not closed.
+  if (CLOSED.test(text) && !OPEN.test(text)) return { status: "valid", reason: "A página indica inscrições encerradas ou esgotadas." };
   return { status: "valid", reason: null };
 }
 
@@ -152,12 +163,12 @@ function charsetOf(contentType, buffer) {
   }
 }
 
-function requestOnce(url) {
+function requestOnce(url, userAgent) {
   return new Promise((resolve, reject) => {
     const client = url.protocol === "https:" ? https : http;
     const req = client.get(url, {
       headers: {
-        "User-Agent": USER_AGENT,
+        "User-Agent": userAgent,
         Accept: "text/html,application/xhtml+xml",
         "Accept-Language": "pt-PT,pt;q=0.9,en;q=0.5",
         "Accept-Encoding": "identity",
@@ -190,6 +201,17 @@ function requestOnce(url) {
   });
 }
 
+async function requestWithFallback(url) {
+  try {
+    const response = await requestOnce(url, USER_AGENTS[0]);
+    if (response.status !== 403 && response.status !== 429) return response;
+    return await requestOnce(url, USER_AGENTS[1]).catch(() => response);
+  } catch (err) {
+    if (/não permitido/.test(err.message)) throw err;
+    return requestOnce(url, USER_AGENTS[1]);
+  }
+}
+
 // Fetches a page, following up to five redirects, each one checked again
 // against addresses inside the server's network.
 export async function fetchPage(address) {
@@ -198,7 +220,7 @@ export async function fetchPage(address) {
     if (!["http:", "https:"].includes(url.protocol)) return null;
     const host = url.hostname.replace(/^\[|\]$/g, "");
     if (net.isIP(host) && isPrivateAddress(host)) return null;
-    const response = await requestOnce(url);
+    const response = await requestWithFallback(url);
     if (!response.redirect) return { ...response, url: url.href };
     url = new URL(response.redirect, url);
   }
