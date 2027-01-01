@@ -14,7 +14,7 @@ model User {
   password   String?   // null for social login users
   avatar     String?
   provider   String    @default("local") // "local" | "google" | "facebook"
-  role       String    @default("member") // "admin" | "organizer" | "member"
+  role       String    @default("member") // "admin" | "organizer" | "event_manager" | "member"
   phone      String?
   altContact String?
   address    String?

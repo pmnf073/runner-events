@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import DateInput from "../components/DateInput";
 import useBackToClose from "../hooks/useBackToClose";
+import { ROLE_LABELS } from "../utils/roles";
 
 const API_URL = import.meta.env.VITE_API_URL || "";
 const V = (name) => `var(${name})`;
@@ -13,11 +14,11 @@ const STATUS_COLORS = {
 };
 
 const STATUS_LABELS = { pending: "Pendente", active: "Ativo", inactive: "Inativo", banned: "Banido" };
-const ROLE_LABELS = { admin: "Admin", organizer: "Organizador", member: "Membro" };
 
 const ROLE_COLORS = {
   admin: { bg: "rgba(239,68,68,0.15)", text: "var(--c-danger)" },
   organizer: { bg: "rgba(59,130,246,0.15)", text: "var(--c-info)" },
+  event_manager: { bg: "rgba(234,179,8,0.15)", text: "#ca8a04" },
   member: { bg: "rgba(156,163,175,0.15)", text: "#9ca3af" },
 };
 
@@ -194,6 +195,7 @@ export default function AdminUsersPage() {
           <option value="all">Todas as funções</option>
           <option value="admin">Admin</option>
           <option value="organizer">Organizador</option>
+          <option value="event_manager">Gestor de eventos</option>
           <option value="member">Membro</option>
         </select>
       </div>
@@ -260,7 +262,7 @@ export default function AdminUsersPage() {
                   <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: 8 }}>
                     <div><label style={labelStyle}>Nome</label><input value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} style={inputStyle} /></div>
                     <div><label style={labelStyle}>Email</label><input value={editForm.email} onChange={(e) => setEditForm({ ...editForm, email: e.target.value })} style={inputStyle} /></div>
-                    <div><label style={labelStyle}>Função</label><select value={editForm.role} onChange={(e) => setEditForm({ ...editForm, role: e.target.value })} style={selectStyle}><option value="member">Membro</option><option value="organizer">Organizador</option><option value="admin">Admin</option></select></div>
+                    <div><label style={labelStyle}>Função</label><select value={editForm.role} onChange={(e) => setEditForm({ ...editForm, role: e.target.value })} style={selectStyle}><option value="member">Membro</option><option value="organizer">Organizador</option><option value="event_manager">Gestor de eventos</option><option value="admin">Admin</option></select></div>
                     <div><label style={labelStyle}>Estado</label><select value={editForm.status} onChange={(e) => setEditForm({ ...editForm, status: e.target.value })} style={selectStyle}><option value="pending">Pendente</option><option value="active">Ativo</option><option value="inactive">Inativo</option><option value="banned">Banido</option></select></div>
                     <div><label style={labelStyle}>Telefone</label><input value={editForm.phone} onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })} style={inputStyle} /></div>
                     <div><label style={labelStyle}>Contacto Alternativo</label><input value={editForm.altContact} onChange={(e) => setEditForm({ ...editForm, altContact: e.target.value })} style={inputStyle} /></div>

@@ -1,6 +1,6 @@
 import { Router } from "express";
 import prisma from "../db.js";
-import { requireAdmin, requireStaff, requireUser } from "../middleware/auth.js";
+import { requireEventAdmin, requireEventStaff, requireUser } from "../middleware/auth.js";
 import { listEvents } from "../services/events.js";
 import extractImageFromUrl from "../services/imageExtractor.js";
 import { findPortugalRunningImage } from "../services/portugalRunning.js";
@@ -201,7 +201,7 @@ function previousOccurrenceEnd(occurrenceDate) {
   return end;
 }
 
-router.post("/extract-image", requireAdmin, async (req, res) => {
+router.post("/extract-image", requireEventAdmin, async (req, res) => {
   try {
     const { url } = req.body;
     if (!url) return res.status(400).json({ error: "O URL é obrigatório." });
@@ -213,7 +213,7 @@ router.post("/extract-image", requireAdmin, async (req, res) => {
   }
 });
 
-router.post("/portugal-running-image", requireAdmin, async (req, res) => {
+router.post("/portugal-running-image", requireEventAdmin, async (req, res) => {
   try {
     const { title, date } = req.body;
     if (!title) return res.status(400).json({ error: "O título é obrigatório." });
@@ -291,7 +291,7 @@ router.get("/:id", requireUser, async (req, res) => {
   }
 });
 
-router.post("/", requireStaff, async (req, res) => {
+router.post("/", requireEventStaff, async (req, res) => {
   try {
     const validationError = eventValidationError(req.body, true);
     if (validationError) return res.status(400).json({ error: validationError });
@@ -310,7 +310,7 @@ router.post("/", requireStaff, async (req, res) => {
   }
 });
 
-router.put("/:id", requireStaff, async (req, res) => {
+router.put("/:id", requireEventStaff, async (req, res) => {
   try {
     const validationError = eventValidationError(req.body, false);
     if (validationError) return res.status(400).json({ error: validationError });
@@ -390,7 +390,7 @@ router.put("/:id", requireStaff, async (req, res) => {
 
 // POST /api/events/:id/link-check — the staff check the registration link now,
 // or confirm it ({ confirm: true }) when the automatic check cannot validate it.
-router.post("/:id/link-check", requireStaff, async (req, res) => {
+router.post("/:id/link-check", requireEventStaff, async (req, res) => {
   try {
     const recurring = await findParentAndOccurrence(req.params.id);
     const target = recurring?.persistedInstance ||
@@ -409,7 +409,7 @@ router.post("/:id/link-check", requireStaff, async (req, res) => {
   }
 });
 
-router.delete("/:id", requireAdmin, async (req, res) => {
+router.delete("/:id", requireEventAdmin, async (req, res) => {
   try {
     const scope = req.query.scope || "all";
     const recurring = await findParentAndOccurrence(req.params.id);

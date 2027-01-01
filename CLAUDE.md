@@ -62,7 +62,7 @@ Authentication is a JWT (7 days, payload `{ id, email, role, status }`) sent as 
 
 Authorization lives in `middleware/auth.js`. `loadUser` runs for every request and attaches `req.user` **from the database** when a valid token is present, so role and status changes apply immediately; route files use `requireUser` (active account), `requireStaff` (admin or organizer) and `requireAdmin`. `/auth/login`, `/auth/register` and `/auth/change-password` are rate-limited in memory (`middleware/rateLimit.js`). API error messages go through `serverError` (`utils/http.js`), which logs the real error and returns a generic pt-PT message; `ALLOWED` there lists the valid values of the enum-like fields.
 
-Roles are `admin`, `organizer`, `member`. User `status` is `pending` until an admin approves the `Registration`; pending, inactive and banned users cannot log in. Enum-like fields are plain strings in the Prisma schema, with the allowed values listed in comments there.
+Roles are `admin`, `organizer`, `event_manager`, `member`. `event_manager` manages only the calendar: `requireEventStaff` (admin, organizer, event_manager: create/edit events, others' RSVPs, attendance, monthly goal) and `requireEventAdmin` (admin, event_manager: delete events, image helpers, the `/admin` events page); it has no access to users, members, fees, payments or the dashboard. Frontend checks are in `src/utils/roles.js`. User `status` is `pending` until an admin approves the `Registration`; pending, inactive and banned users cannot log in. Enum-like fields are plain strings in the Prisma schema, with the allowed values listed in comments there.
 
 ### Email, reminders, receipts and audit
 

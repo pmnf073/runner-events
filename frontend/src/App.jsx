@@ -21,6 +21,7 @@ import ProfilePage from "./pages/ProfilePage";
 import DashboardPage from "./pages/DashboardPage";
 import AuditPage from "./pages/AuditPage";
 import AnnouncementsPage from "./pages/AnnouncementsPage";
+import { roleLabel } from "./utils/roles";
 import api from "./services/api";
 import AppUpdateBanner, { installedAppVersion } from "./components/AppUpdateBanner";
 import SplashScreen from "./components/SplashScreen";
@@ -168,6 +169,7 @@ function AppInner() {
   const navStyle = { color: "var(--text-secondary)", textDecoration: "none", transition: "color 0.2s" };
   const isAdmin = user?.role === "admin";
   const isStaff = user && ["admin", "organizer"].includes(user.role);
+  const isEventManager = user?.role === "event_manager";
 
   const handleLogout = () => {
     setUserMenuOpen(false);
@@ -233,7 +235,7 @@ function AppInner() {
                     {/* User info */}
                     <div style={{ padding: "10px 16px", borderBottom: "1px solid var(--border-subtle)" }}>
                       <div style={{ fontWeight: 600, fontSize: 14, color: "var(--text-heading)" }}>{user.name}</div>
-                      <div style={{ fontSize: 11, color: "var(--text-muted)", textTransform: "capitalize" }}>{user.role}</div>
+                      <div style={{ fontSize: 11, color: "var(--text-muted)" }}>{roleLabel(user.role)}</div>
                     </div>
 
                     {/* Admin-only links */}
@@ -245,6 +247,15 @@ function AppInner() {
                           icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4h16v16H4z" /><polyline points="22,6 12,13 2,6" /></svg>} />
                         <SubmenuLink to="/admin/audit" label="Auditoria" onClick={() => setUserMenuOpen(false)}
                           icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="8" y1="13" x2="16" y2="13" /><line x1="8" y1="17" x2="16" y2="17" /></svg>} />
+                        <SubmenuDivider />
+                      </>
+                    )}
+
+                    {/* Event manager: only the events page */}
+                    {isEventManager && (
+                      <>
+                        <SubmenuLink to="/admin" label="Eventos" onClick={() => setUserMenuOpen(false)}
+                          icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></svg>} />
                         <SubmenuDivider />
                       </>
                     )}

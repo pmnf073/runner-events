@@ -153,7 +153,7 @@ export async function runPushReminders(now = new Date()) {
     }
     if (staffReminderDue(event, now) && (await claim(`push-training-staff:${event.id}`))) {
       staff += await sendToUsers(
-        { pushTrainingReminders: true, role: { in: ["admin", "organizer"] } },
+        { pushTrainingReminders: true, role: { in: ["admin", "organizer", "event_manager"] } },
         {
           title: "Marca as presenças do treino",
           body: `${event.title} às ${clubTime(event.date)}`,

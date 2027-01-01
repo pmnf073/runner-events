@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../services/api";
+import { roleLabel } from "../utils/roles";
 import { formatCurrency, formatDate, membershipStatusLabel } from "../utils/format";
 import useBackToClose from "../hooks/useBackToClose";
 
@@ -534,7 +535,7 @@ export default function MembersPage({ user }) {
                 style={{ width: "100%", padding: "8px 12px", borderRadius: 8, border: "1px solid var(--border-subtle)", background: "var(--bg-card)", color: "var(--text-primary)", fontSize: fieldFont }}>
                 <option value="">Selecionar utilizador...</option>
                 {users.filter(u => !members.find(m => m.userId === u.id)).map(u => (
-                  <option key={u.id} value={u.id}>{u.name} ({u.email}) — {u.role}</option>
+                  <option key={u.id} value={u.id}>{u.name} ({u.email}) — {roleLabel(u.role)}</option>
                 ))}
               </select>
               {users.filter(u => !members.find(m => m.userId === u.id)).length === 0 && (

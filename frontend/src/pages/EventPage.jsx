@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useParams, Link, useLocation, useNavigate } from "react-router-dom";
 import api from "../services/api";
+import { isEventStaff } from "../utils/roles";
 import { googleCalendarUrl, downloadEventIcs } from "../utils/calendarLinks";
 import { isAllDayEvent, allDayRange, displayDateForInput, localDateKey } from "../utils/format";
 import AttendancePanel from "../components/AttendancePanel";
@@ -232,7 +233,7 @@ export default function EventPage() {
   const endDate = event.endDate ? new Date(event.endDate) : null;
   const goingCount = rsvps.filter((r) => r.status === "going").length;
   const maybeCount = rsvps.filter((r) => r.status === "maybe").length;
-  const isStaff = Boolean(user && (user.role === "admin" || user.role === "organizer"));
+  const isStaff = isEventStaff(user);
   // Staff mark attendance at the training on a phone, so the list comes first for them.
   const attendance = user && <AttendancePanel eventId={id} rsvps={rsvps} isStaff={isStaff} />;
 

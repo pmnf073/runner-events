@@ -9,7 +9,7 @@ export function serverError(res, err, message = "Erro interno.") {
 export const ALLOWED = {
   eventType: ["trail", "urban", "race", "training", "social", "meeting"],
   rsvpStatus: ["going", "maybe", "not_going"],
-  userRole: ["admin", "organizer", "member"],
+  userRole: ["admin", "organizer", "event_manager", "member"],
   userStatus: ["pending", "active", "inactive", "banned"],
   memberStatus: ["active", "suspended", "resigned", "excluded"],
   memberPosition: ["direcao", "fiscal", "assembleia"],
